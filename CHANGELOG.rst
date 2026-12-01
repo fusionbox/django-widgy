@@ -4,7 +4,22 @@ Changelog
 0.9.3 (unreleased)
 ------------------
 
-- Nothing changed yet.
+- **Breaking Change** SCSS is now compiled with libsass_ instead of pyScss.
+  django-pyscss_ and pyScss are no longer dependencies. Update the
+  ``COMPRESS_PRECOMPILERS`` setting::
+
+    COMPRESS_PRECOMPILERS = (
+        ('text/x-scss', 'widgy.scss.ScssFilter'),
+    )
+
+  and remove ``'scss'`` from ``INSTALLED_APPS`` if it is there. ``@import``
+  is still resolved through staticfiles (including imports with a leading
+  slash) and ``inline-image()`` is still available, but the rest of Compass
+  and the pyScss extensions (sprites, ``@import "compass/..."``) are gone. If
+  your own SCSS uses them, it has to be updated.
+- Fix widget icons and the loading spinner, which were not inlined into the
+  CSS on Django 2.0 and later.
+- Fix the icons for the form builder's email handlers and textarea.
 
 
 0.9.2 (2021-11-11)
@@ -364,6 +379,7 @@ Documentation
 * Added Proxy Widgy Model Tutorial [Zach Metcalf, #210]
 
 .. _django-pyscss: https://github.com/fusionbox/django-pyscss
+.. _libsass: https://github.com/sass/libsass-python
 
 0.1.6 (2014-09-09)
 ------------------

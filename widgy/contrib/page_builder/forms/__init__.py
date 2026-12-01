@@ -7,7 +7,7 @@ from django.template.loader import render_to_string
 from django.conf import settings
 
 import bleach
-from django_pyscss import DjangoScssCompiler
+from widgy.scss import compile_file
 
 
 PAGEDOWN_EDITOR_TEMPLATE = u'''
@@ -18,9 +18,7 @@ PAGEDOWN_EDITOR_TEMPLATE = u'''
 
 
 def scss_compile(scss_filename):
-    scss = DjangoScssCompiler()
-    css_content = scss.compile(scss_filename)
-    return css_content
+    return compile_file(scss_filename)
 
 
 class MarkdownWidget(forms.Textarea):

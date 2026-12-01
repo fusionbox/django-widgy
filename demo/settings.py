@@ -50,7 +50,6 @@ INSTALLED_APPS = (
     'filer',
     'easy_thumbnails',
     'compressor',
-    'scss',
     'debug_toolbar',
     'django_extensions',
 
@@ -142,7 +141,7 @@ WIDGY_ROOT = os.path.dirname(importlib.util.find_spec('widgy').origin)
 COMPRESS_ENABLED = True
 
 COMPRESS_PRECOMPILERS = (
-    ('text/x-scss', 'django_pyscss.compressor.DjangoScssFilter'),
+    ('text/x-scss', 'widgy.scss.ScssFilter'),
 )
 
 INTERNAL_IPS = (

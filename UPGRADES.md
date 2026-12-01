@@ -39,8 +39,13 @@ The steps to success should look like:
   there is a bit of stylistic monkeypatching in here that can be
   removed when those packages are updated. Specifically
   widgy_mezzanine/admin_layout.css and references.
-* All *pyscss* packages and related stuff depend on libsass, which is
-  deprecated. Claude's recommendation is to move to sass compilation
-  in the build step, using the npm package that implements dart
-  sass. That felt like a bit shift, so all that code is in the
-  dart-sass branch.
+* SCSS used to be compiled by pyScss (through django-pyscss), which
+  only works on Python 3.12 when installed from its git repository,
+  and that can't be a dependency of a released package. It is now
+  compiled by the `libsass` Python package, with the Django
+  integration (staticfiles imports, `inline-image`, the
+  django-compressor filter) in `widgy/scss.py`. libsass itself is
+  deprecated in favor of dart sass, so this is a stopgap for a year or
+  so: either until a Python wrapper for dart sass matures, or we move
+  sass compilation to the build step with the dart sass npm package
+  (that work is in the dart_sass branch).

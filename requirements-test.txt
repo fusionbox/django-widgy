@@ -52,7 +52,6 @@ django==4.2.30
     #   django-extensions
     #   django-filer
     #   django-polymorphic
-    #   django-pyscss
     #   django-treebeard
     #   django-widgy
     #   easy-thumbnails
@@ -70,8 +69,6 @@ django-filer==3.6.0
     # via django-widgy
 django-polymorphic==4.1.0
     # via django-filer
-django-pyscss==2.0.3
-    # via django-widgy
 django-treebeard==4.7.1
     # via django-widgy
 docstring-to-markdown==0.17
@@ -107,6 +104,8 @@ jedi==0.19.2 ; python_full_version < '3.10'
     # via python-lsp-server
 jedi==0.20.1 ; python_full_version >= '3.10'
     # via python-lsp-server
+libsass==0.23.0
+    # via django-widgy
 markdown==3.9 ; python_full_version < '3.10'
     # via django-widgy
 markdown==3.10.3 ; python_full_version == '3.10.*'
@@ -161,10 +160,6 @@ py-svg-hush==0.3.0 ; python_full_version >= '3.10'
     # via django-filer
 pygments==2.21.0
     # via pytest
-pyscss @ git+https://github.com/Kronuz/pyScss.git@73559d047706ccd4593cf6aa092de71f35164723
-    # via
-    #   django-pyscss
-    #   django-widgy
 pytest==8.4.2 ; python_full_version < '3.10'
     # via pytest-django
 pytest==9.2.0 ; python_full_version >= '3.10'
@@ -193,9 +188,7 @@ requests-oauthlib==2.0.0
 rjsmin==1.2.1
     # via django-compressor
 six==1.17.0
-    # via
-    #   html5lib
-    #   pyscss
+    # via html5lib
 soupsieve==2.8.4 ; python_full_version < '3.10'
     # via beautifulsoup4
 soupsieve==2.10 ; python_full_version >= '3.10' and python_full_version < '3.11.5'
