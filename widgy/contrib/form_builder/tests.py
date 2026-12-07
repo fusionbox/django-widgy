@@ -422,7 +422,6 @@ class TestFormHandler(TestCase):
 
 
 class TestFormCompatibility(TestCase):
-    @unittest.expectedFailure
     def test_uncaptcha_compatibility(self):
         form = Form.add_root(widgy_site)
         fields = form.children['fields']

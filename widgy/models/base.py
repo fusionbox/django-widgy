@@ -607,34 +607,38 @@ class Content(models.Model):
 
     @transaction.atomic
     def add_child(self, site, cls, **kwargs):
-        self.check_frozen()
-        obj = cls.objects.create(**kwargs)
-        self.node.add_child(content=obj)
+        """
+        Creates a new ``cls`` as my last child.
 
-        try:
-            site.validate_relationship(self, obj)
-        except:
-            obj.delete(raw=True)
-            raise
+        Compatibility is checked before the new content is saved or attached
+        to the tree, so ``valid_parent_of`` and ``valid_child_of`` receive an
+        unsaved instance that is not yet anybody's child.
+        """
+        self.check_frozen()
+        obj = cls(**kwargs)
+        site.validate_relationship(self, obj)
+
+        obj.save(force_insert=True)
+        self.node.add_child(content=obj)
 
         obj.post_create(site)
         return obj
 
     @transaction.atomic
     def add_sibling(self, site, cls, **kwargs):
+        """
+        Creates a new ``cls`` to my left.  As in ``add_child``, compatibility
+        is checked before the new content is saved or attached.
+        """
         self.check_frozen()
         if self.node.is_root():
             raise RootDisplacementError({'message': 'You can\'t put things next to me'})
 
-        obj = cls.objects.create(**kwargs)
-        self.node.add_sibling(content=obj, pos='left')
-        parent = self.node.get_parent().content
+        obj = cls(**kwargs)
+        site.validate_relationship(self.node.get_parent().content, obj)
 
-        try:
-            site.validate_relationship(parent, obj)
-        except ParentChildRejection:
-            obj.delete(raw=True)
-            raise
+        obj.save(force_insert=True)
+        self.node.add_sibling(content=obj, pos='left')
 
         obj.post_create(site)
         return obj

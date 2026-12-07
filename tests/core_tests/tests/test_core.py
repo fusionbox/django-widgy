@@ -97,6 +97,40 @@ class TestCore(RootNodeTestCase):
             picky_bucket.add_child(self.widgy_site,
                                    Layout)
 
+    def test_add_child_validates_before_saving(self):
+        picky_bucket = self.root_node.content.add_child(self.widgy_site,
+                                                        PickyBucket)
+        seen = []
+
+        def valid_parent_of(bucket, cls, obj=None):
+            if obj is not None:
+                seen.append((obj.pk, obj.text, obj in bucket.get_children()))
+            return False
+
+        with mock.patch.object(PickyBucket, 'valid_parent_of', valid_parent_of):
+            with self.assertRaises(ChildWasRejected):
+                picky_bucket.add_child(self.widgy_site, RawTextWidget, text='hello')
+
+        # The candidate had its attributes, but wasn't saved or attached.
+        self.assertEqual(seen, [(None, 'hello', False)])
+        self.assertEqual(RawTextWidget.objects.count(), 0)
+        self.assertEqual(picky_bucket.get_children(), [])
+
+    def test_add_sibling_validates_before_saving(self):
+        picky_bucket = self.root_node.content.add_child(self.widgy_site,
+                                                        PickyBucket)
+        first = picky_bucket.add_child(self.widgy_site, RawTextWidget, text='hello')
+        node_count = Node.objects.count()
+
+        with self.assertRaises(ChildWasRejected):
+            first.add_sibling(self.widgy_site, RawTextWidget, text='goodbye')
+
+        self.assertEqual(RawTextWidget.objects.count(), 1)
+        self.assertEqual(Node.objects.count(), node_count)
+
+        second = first.add_sibling(self.widgy_site, RawTextWidget, text='hello')
+        self.assertEqual(picky_bucket.get_children(), [second, first])
+
     def test_reposition_rechecks_deep_deep_compatibility(self):
         a = self.root_node.content.add_child(widgy_site, UnnestableWidget)
         first_bucket = self.root_node.content.add_child(widgy_site, Bucket)

@@ -22,6 +22,17 @@ Changelog
 - Fix the icons for the form builder's email handlers and textarea.
 - Fix the edit form of any widget with a date, time or datetime field, which
   failed to render on Django 2.1 and later.
+- **Possible Breaking Change** ``Content.add_child`` and
+  ``Content.add_sibling`` now check compatibility before the new widget is
+  saved and attached, instead of after. Previously the new widget was already
+  a child when ``valid_parent_of`` and ``valid_child_of`` were called, so any
+  rule of the form "existing children may stay" also let new children in: a
+  layout accepted extra children, a parent with a maximum number of children
+  could be overfilled, and a form could have more than one Uncaptcha. The
+  editor's shelf was unaffected, but a direct API request was not.
+  ``valid_parent_of`` and ``valid_child_of`` now receive an unsaved ``obj``
+  for a widget that is being created. If yours call tree methods on ``obj``
+  (``get_parent()``, ``get_children()``, ...), check ``obj.pk`` first.
 
 
 0.9.2 (2021-11-11)

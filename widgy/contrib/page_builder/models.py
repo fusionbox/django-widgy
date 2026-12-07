@@ -337,7 +337,9 @@ class TableHeaderData(TableElement):
 
     @classmethod
     def valid_child_of(cls, parent, obj=None):
-        if obj and obj.get_parent():
+        # A column that is being created is checked before it is saved, so
+        # it isn't in a tree yet.
+        if obj and obj.pk is not None and obj.get_parent():
             # we can't be moved to another table
             return obj in parent.get_children()
         else:
@@ -442,12 +444,14 @@ class TableBody(InvisibleMixin, TableElement):
         return isinstance(parent, Table)
 
     def valid_parent_of(self, cls, obj=None):
-        if obj:
+        if obj and obj.pk is not None:
             if obj in self.get_children():
                 return True
-            if isinstance(obj, TableRow) and len(obj.get_children()) == len(self.table.header.get_children()):
-                return True
+            # A row from another table has to have the right number of cells.
+            return (isinstance(obj, TableRow) and
+                    len(obj.get_children()) == len(self.table.header.get_children()))
         else:
+            # A new row, which makes its own cells in post_create.
             return issubclass(cls, TableRow)
 
     class Meta:

@@ -232,17 +232,21 @@ Base Models
 
     .. method:: valid_parent_of(self, cls, obj=None)
 
-        If ``obj`` is provided, return ``True`` if it could be a child of the
-        current widget.  ``cls`` is the type of ``obj``.
+        If ``obj`` is provided, return ``True`` if it could be a child
+        of the current widget. ``cls`` is the type of ``obj``. If a
+        new child widget is being created, ``obj`` has not been saved
+        or attached to the tree yet; it has attributes, but no ``pk``
+        and no parent or children. If a widget is being moved from
+        another location, ``obj`` is that saved instance.
 
-        If ``obj`` isn't provided, return ``True`` if a new instance of ``cls``
-        could be a child of the current widget.
+        ``obj`` may be ``None`` when Widgy is checking the
+        compatibility of the widgets on the shelf. If it isn't
+        provided, return ``True`` if a new instance of ``cls`` could
+        be a child of the current widget.
 
-        ``obj`` is ``None`` when the child widget is being created or Widgy is
-        checking the compatibility of the widgets on the shelf.  If it is being
-        moved from another location, there will be an instance.  A parent and
-        child are only compatible if both :meth:`.valid_parent_of` and
-        :meth:`.valid_child_of` return ``True``.  This defaults to the value of
+        A parent and child are only compatible if both
+        :meth:`.valid_parent_of` and :meth:`.valid_child_of` return
+        ``True``. This defaults to the value of
         :attr:`.accepting_children`.
 
         Here is an example of a parent that only accepts three instances of
