@@ -1,10 +1,9 @@
-from optparse import make_option
-
 from django.core.management.base import BaseCommand
 from django import urls
 from django.contrib.sites.models import Site
 
 from widgy.models import VersionTracker
+
 
 class Command(BaseCommand):
     """
@@ -13,14 +12,19 @@ class Command(BaseCommand):
 
     This command destroys the data necessary to undelete pages, so be careful.
     """
-    can_import_settings = True
-    option_list = BaseCommand.option_list + (
-        make_option('--noinput',
-                    action='store_true',
-                    dest='force',
-                    default=False,
-                    help="Don't ask for confirmation before deleting"),
+    help = (
+        "Deletes orphaned VersionTrackers, the ones that are left around "
+        "after deleting their owners."
     )
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--noinput', '--no-input',
+            action='store_true',
+            dest='force',
+            default=False,
+            help="Don't ask for confirmation before deleting",
+        )
 
     def handle(self, *args, **options):
         self.force = options['force']
@@ -30,11 +34,11 @@ class Command(BaseCommand):
                 tracker.delete()
 
     def get_confirmation(self, message):
-        confirm = raw_input(message)
-        if confirm not in ('y', 'n'):
+        while True:
+            confirm = input(message)
+            if confirm in ('y', 'n'):
+                return confirm == 'y'
             self.stdout.write('y/n\n')
-            return self.get_confirmation(message)
-        return confirm == 'y'
 
     def confirm(self, tracker):
         if self.force:
