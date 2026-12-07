@@ -32,6 +32,22 @@ class TestFormCreation(TestCase):
         self.assertIsInstance(form_class.fields['time'].widget, TimeWidget)
         self.assertIsInstance(form_class.fields['datetime'].widget, DateTimeWidget)
 
+    def test_date_fields_render(self):
+        # The widgets have to accept the renderer argument that forms pass
+        # them.
+        widget = VariegatedFieldsWidget.add_root(widgy_site)
+        rendered_form = widget.get_form_template(factory.get('/'))
+        for css_class in ['vDateField', 'vTimeField']:
+            self.assertIn(css_class, rendered_form)
+        self.assertIn('DateTimeShortcuts', rendered_form)
+
+    def test_date_widgets_render_directly(self):
+        for widget_class in [DateWidget, TimeWidget, DateTimeWidget]:
+            with self.subTest(widget=widget_class.__name__):
+                html = widget_class().render('when', None)
+                self.assertIn('name="when', html)
+                self.assertIn('DateTimeShortcuts', html)
+
 
 class TestFieldAsDiv(TestCase):
     def test_field_as_div_allows_html_in_help_text(self):

@@ -7,8 +7,8 @@ class DateTimeMixin(object):
         extend = False
         js = tuple()
 
-    def render(self, name, value, attrs=None):
-        widget = super(DateTimeMixin, self).render(name, value, attrs)
+    def render(self, name, value, attrs=None, renderer=None):
+        widget = super(DateTimeMixin, self).render(name, value, attrs, renderer)
         return render_to_string('page_builder/datetime_widget.html', {
             'widget': widget,
         })

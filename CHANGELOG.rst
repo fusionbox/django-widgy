@@ -20,6 +20,8 @@ Changelog
 - Fix widget icons and the loading spinner, which were not inlined into the
   CSS on Django 2.0 and later.
 - Fix the icons for the form builder's email handlers and textarea.
+- Fix the edit form of any widget with a date, time or datetime field, which
+  failed to render on Django 2.1 and later.
 
 
 0.9.2 (2021-11-11)
