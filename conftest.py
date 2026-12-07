@@ -25,7 +25,7 @@ def get_collect_ignore():
         'widgy.contrib.form_builder': ['widgy/contrib/form_builder/'],
         'widgy.contrib.page_builder': ['widgy/contrib/page_builder/'],
         'widgy.contrib.urlconf_include': ['widgy/contrib/urlconf_include/'],
-        'widgy.contrib.widgy_i18n': ['widgy/contrib/urlconf_include/'],
+        'widgy.contrib.widgy_i18n': ['widgy/contrib/widgy_i18n/'],
     }
 
 

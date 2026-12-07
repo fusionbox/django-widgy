@@ -68,6 +68,8 @@ class I18NLayoutContainer(StrictDefaultChildrenMixin, I18NTabbedContainer):
     A root node that holds different language versions of the same page.
     """
     child_class = I18NLayout
+    # The container is not editable, because languages are fixed by
+    # the LANGUAGES setting.
     draggable = False
     editable = False
     deletable = False
