@@ -2,6 +2,7 @@ from __future__ import absolute_import
 import copy
 import unittest
 
+from django.db import models
 from django.test import TestCase
 from django import forms
 from django.contrib.contenttypes.models import ContentType
@@ -9,13 +10,14 @@ from django.template import Context
 
 from unittest import mock
 
+from widgy.db.fields import VersionedWidgyField, WidgyField
 from widgy.forms import WidgyFormMixin, WidgyFormField
 from widgy.models import Node, VersionTracker
 
 from ..widgy_config import widgy_site
 from ..models import (
     HasAWidgy, HasAWidgyNonNull, Layout, HasAWidgyOnlyAnotherLayout, AnotherLayout,
-    VersionedPage, RawTextWidget)
+    VersionedPage, RawTextWidget, ReviewedVersionedPage)
 
 
 class TestWidgyField(TestCase):
@@ -360,3 +362,80 @@ class TestRender(TestCase):
         field = VersionedPage._meta.get_field('version_tracker')
         # doesn't matter what happens as long as it doesn't throw an exception
         field.render(page)
+
+
+SITE_PATH = 'tests.core_tests.widgy_config.widgy_site'
+
+
+class TestOnDelete(TestCase):
+    def test_default_is_cascade(self):
+        self.assertIs(
+            HasAWidgy._meta.get_field('widgy').remote_field.on_delete,
+            models.CASCADE,
+        )
+        self.assertIs(
+            VersionedPage._meta.get_field('version_tracker').remote_field.on_delete,
+            models.CASCADE,
+        )
+
+    def test_can_be_overridden(self):
+        for field_class in [WidgyField, VersionedWidgyField]:
+            for on_delete in [models.PROTECT, models.SET_NULL]:
+                with self.subTest(field=field_class.__name__, on_delete=on_delete.__name__):
+                    field = field_class(site=SITE_PATH, on_delete=on_delete, null=True)
+                    self.assertIs(field.remote_field.on_delete, on_delete)
+                    # and migrations will record it
+                    self.assertIs(field.deconstruct()[3]['on_delete'], on_delete)
+
+    def test_deleting_node_deletes_owner(self):
+        owner = HasAWidgy.objects.create(widgy=Layout.add_root(widgy_site).node)
+        # Node.delete is how a widget is removed from a tree; a queryset
+        # delete is what removes the row regardless of its contents.
+        Node.objects.filter(pk=owner.widgy_id).delete()
+        self.assertFalse(HasAWidgy.objects.filter(pk=owner.pk).exists())
+
+    def test_deleting_version_tracker_deletes_owner(self):
+        tracker = VersionTracker.objects.create(
+            working_copy=Layout.add_root(widgy_site).node)
+        page = VersionedPage.objects.create(version_tracker=tracker)
+        tracker.delete()
+        self.assertFalse(VersionedPage.objects.filter(pk=page.pk).exists())
+
+    def test_deleting_owner_keeps_version_tracker(self):
+        tracker = VersionTracker.objects.create(
+            working_copy=Layout.add_root(widgy_site).node)
+        page = VersionedPage.objects.create(version_tracker=tracker)
+        page.delete()
+        # The tracker is now an orphan, which can be recovered.
+        self.assertEqual(list(VersionTracker.objects.orphan()), [tracker])
+
+
+class TestVersionedWidgyFieldTarget(TestCase):
+    def test_points_at_sites_version_tracker(self):
+        field = VersionedPage._meta.get_field('version_tracker')
+        self.assertIs(field.remote_field.model, widgy_site.get_version_tracker_model())
+        self.assertIs(field.remote_field.model, VersionTracker)
+
+    def test_explicit_target(self):
+        from widgy.contrib.review_queue.models import ReviewedVersionTracker
+        field = ReviewedVersionedPage._meta.get_field('version_tracker')
+        self.assertIs(field.remote_field.model, ReviewedVersionTracker)
+
+    def test_deconstruct(self):
+        name, path, args, kwargs = VersionedPage._meta.get_field('version_tracker').deconstruct()
+        self.assertEqual(path, 'widgy.db.fields.VersionedWidgyField')
+        self.assertEqual(kwargs['to'], 'widgy.versiontracker')
+
+    def test_deconstruct_records_concrete_model_for_proxy(self):
+        # ReviewedVersionTracker is a proxy for VersionTracker.  Which one a
+        # project uses doesn't change the database, so it must not change
+        # the migrations either.
+        field = ReviewedVersionedPage._meta.get_field('version_tracker')
+        self.assertTrue(field.remote_field.model._meta.proxy)
+        self.assertEqual(field.deconstruct()[3]['to'], 'widgy.versiontracker')
+
+    def test_deconstructed_field_can_be_rebuilt(self):
+        field = ReviewedVersionedPage._meta.get_field('version_tracker')
+        name, path, args, kwargs = field.deconstruct()
+        rebuilt = VersionedWidgyField(*args, **kwargs)
+        self.assertEqual(rebuilt.remote_field.model, 'widgy.versiontracker')
