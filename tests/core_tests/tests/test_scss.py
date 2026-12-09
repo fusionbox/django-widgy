@@ -1,67 +1,30 @@
-import sass
+import re
 
 from django.contrib.staticfiles import finders
 from django.template import Context, Template
 from django.test import TestCase
 from django.test.utils import override_settings
 
-from widgy import scss
+from django_libsass import compile as sass_compile
+
+from widgy.contrib.page_builder.forms import scss_compile
+
+
+def compile_static(path):
+    return sass_compile(filename=finders.find(path))
 
 
 class TestScssCompilation(TestCase):
-    def test_absolute_import_is_resolved_from_static_root(self):
-        css = scss.compile_string(
-            '@import "/widgy/css/widgy_common.scss"; a { color: $blue; }')
+    def test_import_from_static_root(self):
+        css = sass_compile(
+            string='@import "widgy/css/widgy_common"; a { color: $blue; }')
         self.assertIn('#309BBF', css)
 
-    def test_import_without_extension(self):
-        css = scss.compile_string(
-            '@import "/widgy/css/widgy_common"; a { color: $blue; }')
-        self.assertIn('#309BBF', css)
-
-    def test_relative_import_is_resolved_from_the_importing_file(self):
-        source = '@import "widgy_common.scss"; a { color: $blue; }'
-        css = scss.compile_string(source, filename='widgy/css/test.scss')
-        self.assertIn('#309BBF', css)
-        # widgy_common.scss is not in widgy/mixins/
-        with self.assertRaises(sass.CompileError):
-            scss.compile_string(source, filename='widgy/mixins/test.scss')
-
-    def test_nested_relative_import(self):
-        # tabbed.admin.scss imports its sibling tabbed-theme.admin.scss
-        css = scss.compile_string('@import "/widgy/mixins/tabbed.admin.scss";',
-                                  filename='somewhere/else.scss')
-        self.assertIn('.tabbed', css)
-
-    def test_missing_import(self):
-        with self.assertRaises(sass.CompileError):
-            scss.compile_string('@import "/widgy/css/does_not_exist.scss";')
-
-    def test_inline_image(self):
-        css = scss.compile_string(
-            'a { background: inline-image("widgy/image/loading.gif"); }')
-        self.assertIn('url(data:image/gif;base64,R0lGOD', css)
-
-    def test_inline_image_missing_file(self):
-        with self.assertLogs('widgy.scss', level='WARNING'):
-            css = scss.compile_string(
-                'a { background: inline-image("widgy/image/nope.png"); }')
-        self.assertIn('url("/static/widgy/image/nope.png")', css)
-
-    def test_empty_source(self):
-        self.assertEqual(scss.compile_string(''), '')
-        self.assertEqual(scss.compile_file('/widgy/core_tests/admin.scss'), '')
-
-    def test_compile_file(self):
-        css = scss.compile_file('/widgy/css/widgy.scss')
+    def test_icons_use_static_url(self):
+        css = compile_static('widgy/css/widgy.scss')
         self.assertIn('.widgy', css)
-        # %loading inlines the spinner
-        self.assertIn('url(data:image/gif;base64,', css)
-        self.assertNotIn('inline-image', css)
-
-    def test_compile_file_not_found(self):
-        with self.assertRaises(FileNotFoundError):
-            scss.compile_file('/widgy/css/does_not_exist.scss')
+        # %loading
+        self.assertIn('url(/static/widgy/image/loading.gif)', css)
 
     def test_widgy_stylesheets_compile(self):
         stylesheets = [
@@ -74,7 +37,7 @@ class TestScssCompilation(TestCase):
         ]
         for stylesheet in stylesheets:
             with self.subTest(stylesheet):
-                self.assertTrue(scss.compile_file(stylesheet).strip())
+                self.assertTrue(compile_static(stylesheet).strip())
 
     def test_widget_stylesheets_compile(self):
         from tests.core_tests.widgy_config import widgy_site
@@ -84,17 +47,22 @@ class TestScssCompilation(TestCase):
         for stylesheet in stylesheets:
             with self.subTest(stylesheet):
                 self.assertTrue(finders.find(stylesheet))
-                css = scss.compile_file(stylesheet)
-                self.assertNotIn('inline-image', css)
+                css = compile_static(stylesheet)
                 # every icon exists
-                self.assertNotIn('url("/static/widgy/image/', css)
+                for url in re.findall(r'url\(/static/([^)]+)\)', css):
+                    self.assertTrue(finders.find(url), url)
+
+    def test_ckeditor_contents_css(self):
+        self.assertTrue(scss_compile('/widgy/page_builder/html.scss').strip())
+        with self.assertRaises(FileNotFoundError):
+            scss_compile('/widgy/css/does_not_exist.scss')
 
 
 @override_settings(
     COMPRESS_ENABLED=True,
-    COMPRESS_PRECOMPILERS=(('text/x-scss', 'widgy.scss.ScssFilter'),),
+    COMPRESS_PRECOMPILERS=(('text/x-scss', 'django_libsass.SassCompiler'),),
 )
-class TestScssFilter(TestCase):
+class TestSassCompiler(TestCase):
     def render(self, template):
         return Template('{% load compress static %}' + template).render(Context())
 
@@ -114,7 +82,7 @@ class TestScssFilter(TestCase):
         html = self.render('''
             {% compress css inline %}
             <style type="text/x-scss">
-              @import "/widgy/css/widgy_common.scss";
+              @import "widgy/css/widgy_common";
               a { color: $blue; }
             </style>
             {% endcompress %}

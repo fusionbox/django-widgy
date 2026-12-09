@@ -4,21 +4,26 @@ Changelog
 0.9.3 (unreleased)
 ------------------
 
-- **Breaking Change** SCSS is now compiled with libsass_ instead of pyScss.
-  django-pyscss_ and pyScss are no longer dependencies. Update the
-  ``COMPRESS_PRECOMPILERS`` setting::
+- **Breaking Change** SCSS is now compiled with libsass_, through
+  django-libsass_, instead of pyScss. django-pyscss_ and pyScss are no longer
+  dependencies. Update the ``COMPRESS_PRECOMPILERS`` setting::
 
     COMPRESS_PRECOMPILERS = (
-        ('text/x-scss', 'widgy.scss.ScssFilter'),
+        ('text/x-scss', 'django_libsass.SassCompiler'),
     )
 
-  and remove ``'scss'`` from ``INSTALLED_APPS`` if it is there. ``@import``
-  is still resolved through staticfiles (including imports with a leading
-  slash) and ``inline-image()`` is still available, but the rest of Compass
-  and the pyScss extensions (sprites, ``@import "compass/..."``) are gone. If
-  your own SCSS uses them, it has to be updated.
-- Fix widget icons and the loading spinner, which were not inlined into the
-  CSS on Django 2.0 and later.
+  and remove ``'scss'`` from ``INSTALLED_APPS`` if it is there. If your own
+  SCSS relies on pyScss behavior, it has to be updated:
+
+  - ``@import`` is still resolved through the staticfiles finders, but
+    without a leading slash: ``@import "/widgy/css/widgy_common.scss"``
+    becomes ``@import "widgy/css/widgy_common"``.
+  - Compass and the pyScss extensions (``inline-image()``, sprites,
+    ``@import "compass/..."``) are gone. django-libsass provides a
+    ``static()`` function, use ``url(static("path/to/image.png"))``.
+- Widget icons and the loading spinner are now referenced by their static URL
+  instead of being inlined into the CSS as data URIs. This also fixes them on
+  Django 2.0 and later, where they were not rendered at all.
 - Fix the icons for the form builder's email handlers and textarea.
 - Fix the edit form of any widget with a date, time or datetime field, which
   failed to render on Django 2.1 and later.
@@ -393,6 +398,7 @@ Documentation
 
 .. _django-pyscss: https://github.com/fusionbox/django-pyscss
 .. _libsass: https://github.com/sass/libsass-python
+.. _django-libsass: https://github.com/torchbox/django-libsass
 
 0.1.6 (2014-09-09)
 ------------------

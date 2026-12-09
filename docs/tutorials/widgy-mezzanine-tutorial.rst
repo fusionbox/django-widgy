@@ -118,14 +118,14 @@ Configure django-compressor::
     COMPRESS_ENABLED = True
 
     COMPRESS_PRECOMPILERS = (
-        ('text/x-scss', 'widgy.scss.ScssFilter'),
+        ('text/x-scss', 'django_libsass.SassCompiler'),
     )
 
 .. note::
 
     Widgy requires that django-compressor be configured with a precompiler
-    for ``text/x-scss``.  Widgy ships its own precompiler, built on the
-    libsass_ library, which resolves ``@import`` through Django's staticfiles.
+    for ``text/x-scss``.  Widgy's stylesheets are written for
+    django-libsass_, which resolves ``@import`` through Django's staticfiles.
 
 Then run the following command::
 
@@ -250,4 +250,4 @@ file in your directory and add this code::
     admin.site.unregister(RichTextPage)
 
 
-.. _libsass: https://github.com/sass/libsass-python
+.. _django-libsass: https://github.com/torchbox/django-libsass

@@ -43,8 +43,9 @@ The steps to success should look like:
   only works on Python 3.12 when installed from its git repository,
   and that can't be a dependency of a released package. It is now
   compiled by the `libsass` Python package, with the Django
-  integration (staticfiles imports, `inline-image`, the
-  django-compressor filter) in `widgy/scss.py`. libsass itself is
+  integration (staticfiles imports, the `static()` function, the
+  django-compressor filter) coming from `django-libsass`. libsass
+  itself is
   deprecated in favor of dart sass, so this is a stopgap for a year or
   so: either until a Python wrapper for dart sass matures, or we move
   sass compilation to the build step with the dart sass npm package

@@ -5,9 +5,10 @@ from django.utils.safestring import mark_safe
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.template.loader import render_to_string
 from django.conf import settings
+from django.contrib.staticfiles import finders
 
 import bleach
-from widgy.scss import compile_file
+from django_libsass import compile as sass_compile
 
 
 PAGEDOWN_EDITOR_TEMPLATE = u'''
@@ -18,7 +19,11 @@ PAGEDOWN_EDITOR_TEMPLATE = u'''
 
 
 def scss_compile(scss_filename):
-    return compile_file(scss_filename)
+    path = finders.find(scss_filename.lstrip('/'))
+    if path is None:
+        raise FileNotFoundError(
+            "SCSS file not found in static files: %s" % scss_filename)
+    return sass_compile(filename=path)
 
 
 class MarkdownWidget(forms.Textarea):

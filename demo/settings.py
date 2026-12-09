@@ -141,7 +141,7 @@ WIDGY_ROOT = os.path.dirname(importlib.util.find_spec('widgy').origin)
 COMPRESS_ENABLED = True
 
 COMPRESS_PRECOMPILERS = (
-    ('text/x-scss', 'widgy.scss.ScssFilter'),
+    ('text/x-scss', 'django_libsass.SassCompiler'),
 )
 
 INTERNAL_IPS = (
