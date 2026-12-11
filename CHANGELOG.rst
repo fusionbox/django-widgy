@@ -38,6 +38,12 @@ Changelog
   ``valid_parent_of`` and ``valid_child_of`` now receive an unsaved ``obj``
   for a widget that is being created. If yours call tree methods on ``obj``
   (``get_parent()``, ``get_children()``, ...), check ``obj.pk`` first.
+- Fix the editor and the API for widgets that have a field whose value needs
+  its ``to_json()`` method to be encoded, an enum for example. This worked
+  with django-argonauts and broke when that dependency was removed. Widgy now
+  encodes with ``widgy.utils.WidgyJSONEncoder``, and templates that embed
+  widgy data should use the ``widgy_json_script`` filter from ``widgy_tags``
+  instead of Django's ``json_script``.
 
 
 0.9.2 (2021-11-11)

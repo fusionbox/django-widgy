@@ -5,6 +5,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404, JsonResponse
 from django.views.generic import View
 
+from widgy.utils import WidgyJSONEncoder
+
 
 class WidgyViewMixin(object):
     site = None
@@ -27,6 +29,7 @@ class RestView(View):
         - ValueError: HTTP 400
     """
     def render_to_response(self, obj, **response_kwargs):
+        response_kwargs.setdefault('encoder', WidgyJSONEncoder)
         return JsonResponse(obj, safe=False, **response_kwargs)
 
     def data(self):

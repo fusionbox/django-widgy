@@ -8,6 +8,7 @@ from functools import wraps
 
 import bs4
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.template import Context
 from django.db import models
 from django.db.models import query
@@ -17,7 +18,26 @@ from django.http.request import QueryDict
 from django.contrib.auth import get_user_model
 from django.utils.html import format_html
 from django.utils.encoding import force_str, force_bytes
+from django.utils.functional import Promise
 from django.utils.module_loading import import_string
+
+
+class WidgyJSONEncoder(DjangoJSONEncoder):
+    """
+    The encoder for everything widgy sends to the editor, the API responses
+    and the data embedded in the page by the ``widgy_json_script`` filter.
+    """
+    def default(self, o):
+        if hasattr(o, 'to_json'):
+            return o.to_json()
+
+        if isinstance(o, query.QuerySet):
+            return list(o)
+
+        if isinstance(o, Promise):
+            return force_str(o)
+
+        return super().default(o)
 
 
 def deprecate(fn):

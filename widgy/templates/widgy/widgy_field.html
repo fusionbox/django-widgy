@@ -69,7 +69,7 @@ the admin center.
 <script src="{% static 'widgy/js/widgy.admin.js' %}"></script>
 {% endcompress %}
 
-{% with html_id|add:"_data" as data_id %}{{ node_dict|json_script:data_id }}{% endwith %}
+{% with html_id|add:"_data" as data_id %}{{ node_dict|widgy_json_script:data_id }}{% endwith %}
 <script>
   jQuery.noConflict();
   require([ 'widgy' ], function(Widgy) {

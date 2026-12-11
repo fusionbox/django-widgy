@@ -1,6 +1,6 @@
-{{ textarea }}
+{% load widgy_tags %}{{ textarea }}
 
-{% with html_id|add:"_config" as config_id %}{{ config|json_script:config_id }}{% endwith %}
+{% with html_id|add:"_config" as config_id %}{{ config|widgy_json_script:config_id }}{% endwith %}
 <script>
   {# this tells CKEditor where to find its static assets #}
   CKEDITOR_BASEPATH = "{{ ckeditor_path|escapejs }}";

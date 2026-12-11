@@ -1,8 +1,11 @@
 from __future__ import absolute_import
 import uuid
 
+import json
+
 from django.test import TestCase
 from django.template import Template, Context
+from django.utils.translation import gettext_lazy
 
 from widgy.models import VersionTracker
 
@@ -13,7 +16,7 @@ from ..models import (
 )
 
 from widgy.templatetags.widgy_tags import mdown
-from widgy.utils import unique_everseen
+from widgy.utils import WidgyJSONEncoder, unique_everseen
 
 
 TEMPLATE = """
@@ -140,3 +143,41 @@ class TestTemplateHierarchy(TestCase):
             'widgy/widgy/test.html',
             'widgy/test.html',
         ])
+
+
+class HasToJson(object):
+    def to_json(self):
+        return {'key': 'value'}
+
+
+class TestWidgyJson(TestCase):
+    def test_encoder(self):
+        data = {
+            'to_json': HasToJson(),
+            'lazy': gettext_lazy('lazy'),
+            'uuid': uuid.UUID(int=1),
+        }
+        self.assertEqual(json.loads(json.dumps(data, cls=WidgyJSONEncoder)), {
+            'to_json': {'key': 'value'},
+            'lazy': 'lazy',
+            'uuid': '00000000-0000-0000-0000-000000000001',
+        })
+
+    def test_encoder_queryset(self):
+        qs = VersionTracker.objects.values_list('pk', flat=True)
+        self.assertEqual(json.dumps(qs, cls=WidgyJSONEncoder), '[]')
+
+    def test_encoder_unknown_type(self):
+        with self.assertRaises(TypeError):
+            json.dumps(object(), cls=WidgyJSONEncoder)
+
+    def test_widgy_json_script(self):
+        rendered = Template(
+            '{% load widgy_tags %}{{ data|widgy_json_script:"the_id" }}'
+        ).render(Context({'data': {'obj': HasToJson(), 'html': '</script>&'}}))
+        self.assertEqual(
+            rendered,
+            '<script id="the_id" type="application/json">'
+            '{"obj": {"key": "value"}, "html": "\\u003C/script\\u003E\\u0026"}'
+            '</script>',
+        )
