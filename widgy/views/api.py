@@ -4,6 +4,7 @@ for Widgy nodes and Content objects.
 """
 from functools import partial
 
+from django.conf import settings
 from django.http import Http404
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.urls import reverse
@@ -243,6 +244,7 @@ class NodeEditView(NodeSingleObjectMixin, AuthorizedMixin, DetailView):
             node_dict=self.object.to_json(self.site),
             api_url=reverse(self.site.node_view),
             site=self.site,
+            static_url=settings.STATIC_URL,
         )
         return kwargs
 

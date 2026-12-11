@@ -10,6 +10,7 @@ from django import urls
 from django.utils.functional import cached_property
 from django.core.exceptions import PermissionDenied
 from django.conf import settings
+from django.utils.html import escapejs
 
 from widgy.views import extract_id
 from widgy.models import Node
@@ -265,6 +266,9 @@ class TestApi(RootNodeTestCase, HttpTestCase):
         decoded_content = r.content.decode(settings.DEFAULT_CHARSET)
         self.assertIn('new Widgy', decoded_content)
         self.assertIn(urls.reverse(self.widgy_site.node_view), decoded_content)
+        # require.js resolves a relative baseUrl against the URL of the page.
+        self.assertIn('baseUrl: "%s" + \'widgy/js\'' % escapejs(settings.STATIC_URL),
+                      decoded_content)
 
     def test_node_404(self):
         left, right = make_a_nice_tree(self.root_node, self.widgy_site)
